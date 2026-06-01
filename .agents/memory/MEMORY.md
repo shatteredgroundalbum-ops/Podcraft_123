@@ -1,1 +1,2 @@
-- [AI Producer pipeline](ai-producer-pipeline.md) — 8-stage pipeline, all services in stages/, qualityScorecardService at services/ai root; ApprovalGate required before distribution actions
+- [Studio DAW architecture](studio-daw.md) — Studio uses its own StudioContext + AudioEngine in src/studio/, not useOpenDAW for audio.
+- [AppLayout noPad mode](applayout-nopad.md) — AppLayout has a noPad prop that removes p-8 padding and max-w-7xl, needed for full-bleed pages like Studio.

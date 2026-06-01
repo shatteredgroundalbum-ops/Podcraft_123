@@ -14,9 +14,10 @@ interface AppLayoutProps {
   title?: React.ReactNode;
   breadcrumbs?: { label: string; href?: string }[];
   rightHeader?: React.ReactNode;
+  noPad?: boolean;
 }
 
-export function AppLayout({ children, title, breadcrumbs, rightHeader }: AppLayoutProps) {
+export function AppLayout({ children, title, breadcrumbs, rightHeader, noPad }: AppLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -196,9 +197,13 @@ export function AppLayout({ children, title, breadcrumbs, rightHeader }: AppLayo
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-8">
-          <div className="max-w-7xl mx-auto">{children}</div>
-        </main>
+        {noPad ? (
+          <main className="flex-1 overflow-hidden">{children}</main>
+        ) : (
+          <main className="flex-1 overflow-y-auto p-8">
+            <div className="max-w-7xl mx-auto">{children}</div>
+          </main>
+        )}
       </div>
 
       {/* Sign Out Modal */}
