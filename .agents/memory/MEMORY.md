@@ -1,0 +1,1 @@
+- [AI Producer pipeline](ai-producer-pipeline.md) — 8-stage pipeline, all services in stages/, qualityScorecardService at services/ai root; ApprovalGate required before distribution actions
