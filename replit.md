@@ -54,7 +54,8 @@ PodCraft Central is a complete podcast production workflow:
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- This is a **standalone PWA** — no backend API calls from the frontend; all data is IndexedDB-local.
+- The PWA will eventually be **wrapped into an APK** (e.g. via Capacitor or PWABuilder). Keep the manifest, icons, service worker, and COOP/COEP headers production-ready at all times.
 
 ## Gotchas
 
