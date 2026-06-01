@@ -90,9 +90,31 @@ export function Studio() {
   const [scriptText, setScriptText] = useState('');
 
   const [showMixer, setShowMixer] = useState(false);
+  const [mixerPos, setMixerPos] = useState({ x: 200, y: 200 });
   const [tracks, setTracks] = useState<TrackDef[]>(TRACKS);
   const [hasAudioOnTracks, setHasAudioOnTracks] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
+
+  const mixerDragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+
+  const handleMixerDragStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    mixerDragRef.current = { startX: e.clientX, startY: e.clientY, origX: mixerPos.x, origY: mixerPos.y };
+    const onMove = (me: MouseEvent) => {
+      if (!mixerDragRef.current) return;
+      setMixerPos({
+        x: mixerDragRef.current.origX + me.clientX - mixerDragRef.current.startX,
+        y: mixerDragRef.current.origY + me.clientY - mixerDragRef.current.startY,
+      });
+    };
+    const onUp = () => {
+      mixerDragRef.current = null;
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }, [mixerPos]);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -511,78 +533,6 @@ export function Studio() {
                 </div>
               </div>
 
-              {/* Mixer popup */}
-              {showMixer && (
-                <div className="absolute bottom-0 right-0 z-20 bg-white border border-gray-200 rounded-tl-xl shadow-2xl"
-                  style={{ width: 440 }}>
-                  <div className="flex items-center justify-between px-4 py-2 bg-gray-900 rounded-tl-xl">
-                    <span className="text-xs font-bold text-gray-200 tracking-wider uppercase">Mixer</span>
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] text-gray-400">ON</span>
-                        <div className="w-7 h-3.5 rounded-full bg-violet-500 flex items-center justify-end pr-0.5 cursor-pointer">
-                          <div className="w-2.5 h-2.5 rounded-full bg-white shadow" />
-                        </div>
-                      </div>
-                      <button onClick={() => setShowMixer(false)} className="text-gray-400 hover:text-gray-200 ml-2">
-                        <XIcon className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex bg-gray-950 px-2 py-2 gap-1 overflow-x-auto">
-                    {MIXER_CHANNELS.map((ch, ci) => {
-                      const isMaster = ch.id === 'master';
-                      const fillH = Math.max(0, Math.min(1, (ch.db + 20) / 20));
-                      return (
-                        <div key={ch.id} className={`flex flex-col items-center gap-1 px-1.5 py-1.5 rounded-lg flex-shrink-0 ${isMaster ? 'border border-violet-800 bg-violet-950/40' : 'bg-gray-900'}`}
-                          style={{ width: 60 }}>
-                          {/* Label */}
-                          <span className={`text-[9px] font-bold tracking-wider uppercase ${isMaster ? 'text-violet-300' : 'text-gray-400'}`}>{ch.label}</span>
-                          {/* M/S */}
-                          {!isMaster && (
-                            <div className="flex gap-0.5">
-                              <button className="w-4 h-4 rounded bg-gray-700 text-[9px] font-bold text-gray-400 hover:bg-amber-500 hover:text-white">M</button>
-                              <button className="w-4 h-4 rounded bg-gray-700 text-[9px] font-bold text-gray-400 hover:bg-violet-500 hover:text-white">S</button>
-                            </div>
-                          )}
-                          {/* Pan knob */}
-                          <div className="w-7 h-7 rounded-full bg-gray-700 border border-gray-600 relative flex items-center justify-center">
-                            <div className="w-4 h-4 rounded-full bg-gray-500 border border-gray-400 relative">
-                              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-0.5 h-1.5 bg-violet-400 rounded-full"
-                                style={{ transform: `translateX(-50%) rotate(${ch.pan * 1.5}deg)`, transformOrigin: '50% 100%' }} />
-                            </div>
-                          </div>
-                          {/* Fader area */}
-                          <div className="flex gap-1 items-end" style={{ height: 60 }}>
-                            {/* Level meter */}
-                            <div className="flex flex-col-reverse gap-px" style={{ height: 60, width: 6 }}>
-                              {Array(12).fill(0).map((_, i) => {
-                                const pct = i / 12;
-                                const lit = pct < fillH;
-                                const color = pct > 0.85 ? '#ef4444' : pct > 0.7 ? '#facc15' : '#22c55e';
-                                return <div key={i} className="rounded-sm flex-1" style={{ backgroundColor: lit ? color : '#374151' }} />;
-                              })}
-                            </div>
-                            {/* Fader thumb */}
-                            <div className="flex flex-col justify-center items-center relative" style={{ height: 60, width: 14 }}>
-                              <div className="w-full flex-1 rounded-full bg-gray-700 relative flex flex-col justify-end items-center">
-                                <div className="w-full rounded-full bg-violet-500" style={{ height: `${fillH * 100}%`, opacity: 0.4 }} />
-                              </div>
-                              <div className="absolute w-full h-3 rounded bg-gray-400 border border-gray-500 shadow cursor-pointer"
-                                style={{ top: `${(1 - fillH) * 47}px` }} />
-                            </div>
-                          </div>
-                          {/* dB value */}
-                          <span className={`text-[9px] font-mono tabular-nums ${isMaster ? 'text-violet-300' : 'text-gray-400'}`}>{ch.db.toFixed(1)} dB</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="px-4 py-1.5 bg-gray-900 rounded-bl-none text-center">
-                    <span className="text-[9px] text-gray-500 uppercase tracking-widest">Stereo Out</span>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
@@ -839,6 +789,109 @@ export function Studio() {
           </div>
         </div>
       </div>
+
+      {/* Floating Draggable Mixer */}
+      {showMixer && (
+        <div
+          className="fixed z-50 rounded-xl shadow-2xl overflow-hidden border border-gray-700 select-none"
+          style={{ left: mixerPos.x, top: mixerPos.y, width: 456 }}
+        >
+          {/* Title bar — drag handle */}
+          <div
+            className="flex items-center justify-between px-4 py-2.5 bg-gray-900 cursor-move"
+            onMouseDown={handleMixerDragStart}
+          >
+            <div className="flex items-center gap-2">
+              <SlidersHorizontalIcon className="w-3.5 h-3.5 text-violet-400" />
+              <span className="text-xs font-bold text-gray-200 tracking-wider uppercase">Mixer</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] text-gray-400 font-medium">ON</span>
+                <div className="w-7 h-3.5 rounded-full bg-violet-500 flex items-center justify-end pr-0.5 cursor-pointer">
+                  <div className="w-2.5 h-2.5 rounded-full bg-white shadow" />
+                </div>
+              </div>
+              <button
+                onClick={() => setShowMixer(false)}
+                className="text-gray-500 hover:text-gray-200 transition-colors"
+              >
+                <XIcon className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Channel strips */}
+          <div className="flex bg-gray-950 px-3 py-3 gap-1.5">
+            {MIXER_CHANNELS.map((ch) => {
+              const isMaster = ch.id === 'master';
+              const fillH = Math.max(0, Math.min(1, (ch.db + 20) / 20));
+              return (
+                <div
+                  key={ch.id}
+                  className={`flex flex-col items-center gap-1.5 px-1.5 py-2 rounded-lg flex-shrink-0 ${isMaster ? 'border border-violet-700 bg-violet-950/50' : 'bg-gray-900'}`}
+                  style={{ width: 62 }}
+                >
+                  <span className={`text-[9px] font-bold tracking-wider uppercase truncate w-full text-center ${isMaster ? 'text-violet-300' : 'text-gray-400'}`}>{ch.label}</span>
+                  {!isMaster ? (
+                    <div className="flex gap-0.5">
+                      <button className="w-4 h-4 rounded bg-gray-700 text-[9px] font-bold text-gray-400 hover:bg-amber-500 hover:text-white transition-colors">M</button>
+                      <button className="w-4 h-4 rounded bg-gray-700 text-[9px] font-bold text-gray-400 hover:bg-violet-500 hover:text-white transition-colors">S</button>
+                    </div>
+                  ) : (
+                    <div className="h-4" />
+                  )}
+                  {/* Pan knob */}
+                  <div className="w-8 h-8 rounded-full bg-gray-800 border border-gray-600 flex items-center justify-center cursor-pointer hover:border-violet-500 transition-colors">
+                    <div className="w-5 h-5 rounded-full bg-gray-600 border border-gray-500 relative flex items-center justify-center">
+                      <div
+                        className="absolute w-0.5 h-2 bg-violet-400 rounded-full"
+                        style={{
+                          bottom: '50%',
+                          left: '50%',
+                          transformOrigin: '50% 100%',
+                          transform: `translateX(-50%) rotate(${ch.pan * 1.5}deg)`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                  {/* Fader + meter row */}
+                  <div className="flex gap-1 items-end mt-1" style={{ height: 72 }}>
+                    {/* Segmented level meter */}
+                    <div className="flex flex-col-reverse gap-px" style={{ height: 72, width: 7 }}>
+                      {Array(14).fill(0).map((_, i) => {
+                        const pct = i / 14;
+                        const lit = pct < fillH;
+                        const color = pct > 0.86 ? '#ef4444' : pct > 0.71 ? '#facc15' : '#22c55e';
+                        return (
+                          <div key={i} className="rounded-sm flex-1 transition-colors"
+                            style={{ backgroundColor: lit ? color : '#1f2937' }} />
+                        );
+                      })}
+                    </div>
+                    {/* Fader track + thumb */}
+                    <div className="relative flex flex-col items-center" style={{ height: 72, width: 16 }}>
+                      <div className="absolute inset-x-1/2 -translate-x-1/2 w-1 rounded-full bg-gray-700 h-full" />
+                      <div
+                        className="absolute w-full h-3.5 rounded bg-gray-400 border border-gray-500 shadow-md cursor-ns-resize"
+                        style={{ top: `${(1 - fillH) * 56}px` }}
+                      />
+                    </div>
+                  </div>
+                  <span className={`text-[9px] font-mono tabular-nums ${isMaster ? 'text-violet-300' : 'text-gray-500'}`}>
+                    {ch.db.toFixed(1)} dB
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Footer */}
+          <div className="px-4 py-1.5 bg-gray-900 text-center">
+            <span className="text-[9px] text-gray-600 uppercase tracking-widest">Stereo Out</span>
+          </div>
+        </div>
+      )}
 
       {/* Alerts */}
       {permissionError && (
